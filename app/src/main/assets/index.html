@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Žodžių ratas</title>
+<style>
+/*
+VOICE: žaismingas, ramus, tarsi vakaras prie ežero
+IDEA: medinių raidžių kauliukai ant ežero vandens
+PICTURE: pats kryžiažodis ir raidžių ratas
+COLOUR and TYPE: gilus ežero žalsvai mėlynas, saulėgrąžų geltona, koralas; Rubik
+LAYOUT: viršuje juosta, vidury lentelė, apačioje ratas su pagalbomis
+*/
+:root{color-scheme:light dark;--bg:light-dark(#127a8a,#0b2f3a);--bg2:light-dark(#0e5f6d,#071f27);--tile:#ffd23f;--tileInk:#3a2600;--empty:light-dark(rgba(255,255,255,.28),rgba(255,255,255,.1));--ink:#fff;--accent:#ff6b4a;--wheel:light-dark(rgba(255,255,255,.92),rgba(255,255,255,.1));--wInk:light-dark(#0b2f3a,#fff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,var(--bg),var(--bg2));color:var(--ink);font:16px/1.4 Rubik,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+.app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding:10px 14px calc(12px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lvl{font-weight:800;font-size:20px}
+.lvl small{display:block;font-weight:500;font-size:13px;opacity:.8}
+.pill{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.22);border-radius:99px;padding:6px 12px;font-weight:700}
+.coin{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff2a8,var(--tile) 55%,#d99a00);box-shadow:inset 0 -2px 0 rgba(0,0,0,.2)}
+.meters{display:flex;gap:10px;justify-content:center;font-size:12px;margin-top:6px;opacity:.9}
+.meter{display:flex;align-items:center;gap:5px}
+.dots{display:flex;gap:3px}.dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25)}.dots i.on{background:var(--tile)}
+.board{flex:1;display:flex;align-items:center;justify-content:center;padding:8px 0;min-height:0}
+.grid{display:grid;gap:3px}
+.cell{border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--tileInk)}
+.cell.on{background:var(--empty)}
+.cell.on.filled{background:var(--tile);box-shadow:0 2px 0 #d99a00,0 4px 10px rgba(0,0,0,.15);animation:pop .35s ease both}
+.cell.on.hint{background:#fff6cf;color:#b07c00}
+.grid.aim .cell.on:not(.filled):not(.hint){outline:2px dashed var(--tile);outline-offset:-2px;cursor:pointer;animation:glow 1s infinite alternate}
+@keyframes glow{to{background:rgba(255,210,63,.35)}}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.bonus{font-size:12px;opacity:.85;text-align:center;min-height:16px;padding:0 6px}
+.preview{height:44px;display:flex;align-items:center;justify-content:center}
+.preview span{background:var(--accent);color:#fff;font-weight:800;font-size:24px;letter-spacing:3px;padding:3px 14px;border-radius:12px;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.preview span.bad{animation:shake .4s}.preview span.ok{background:#2fbf71}.preview span.dup{background:#8a8f98}
+@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
+.bottom{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;gap:6px}
+.side{display:flex;flex-direction:column;gap:12px;align-items:center}
+.wheelBox{position:relative;width:min(270px,62vw,30vh);aspect-ratio:1;justify-self:center;touch-action:none}
+.wheelBg{position:absolute;inset:0;border-radius:50%;background:var(--wheel);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.wheelBox svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.letter{position:absolute;width:22%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:clamp(20px,6vw,30px);color:var(--wInk)}
+.letter.sel{background:var(--accent);color:#fff}
+.btn{position:relative;width:52px;height:52px;border-radius:50%;border:0;background:rgba(0,0,0,.24);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.btn:active{transform:scale(.94)}.btn:focus-visible{outline:3px solid var(--tile);outline-offset:2px}
+.btn.act{background:var(--tile);color:var(--tileInk)}
+.btn svg{width:24px;height:24px}
+.badge{position:absolute;right:-6px;top:-6px;min-width:22px;height:22px;border-radius:11px;padding:0 5px;font:800 12px/22px Rubik,sans-serif;text-align:center;background:var(--accent);color:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25)}
+.badge.cost{background:#fff;color:#7a5600;display:flex;align-items:center;gap:2px}
+.badge.cost::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--tile);box-shadow:inset 0 -1px 0 #d99a00}
+.lbl{font-size:10px;font-weight:700;opacity:.85;margin-top:-8px}
+.toast{position:fixed;left:50%;top:64px;transform:translate(-50%,-20px);background:#fff;color:#0b2f3a;font-weight:700;padding:10px 16px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:.25s;z-index:6;max-width:90vw;text-align:center;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.overlay{position:fixed;inset:0;background:rgba(5,25,32,.72);display:none;align-items:center;justify-content:center;padding:24px;z-index:5}
+.overlay.show{display:flex}
+.card{background:#fff;color:#0b2f3a;border-radius:22px;padding:26px 22px;text-align:center;max-width:340px;width:100%;animation:pop .4s ease}
+.card h2{margin:0 0 6px;font-size:32px;line-height:1.05}
+.card p{margin:0 0 16px;color:#3c5a63}
+.card ul{list-style:none;padding:0;margin:0 0 18px;text-align:left;font-size:15px}
+.card li{padding:4px 0;border-bottom:1px solid #eef2f3}
+.big{border:0;background:var(--accent);color:#fff;font:800 18px Rubik,sans-serif;padding:14px 28px;border-radius:14px;cursor:pointer;min-height:44px;box-shadow:0 4px 0 #c84a2e}
+.link{background:none;border:0;color:#3c5a63;font:500 14px Rubik,sans-serif;margin-top:8px;cursor:pointer;min-height:44px;text-decoration:underline}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="lvl"><span id="lvlN">1 lygis</span><small id="sub"></small></div>
+    <button class="link" id="help" style="color:#fff;margin:0">Meniu</button>
+    <div class="pill"><span class="coin"></span><span id="coins">0</span></div>
+  </header>
+  <div class="meters">
+    <div class="meter" title="Žodžiai iš eilės be klaidų">Serija <span class="dots" id="mS"></span></div>
+    <div class="meter" title="Papildomi žodžiai">Papildomi <span class="dots" id="mB"></span></div>
+  </div>
+  <div class="board"><div class="grid" id="grid"></div></div>
+  <div class="bonus" id="bonus"></div>
+  <div class="preview" id="preview"></div>
+  <div class="bottom">
+    <div class="side">
+      <button class="btn" id="shuffle" aria-label="Sumaišyti raides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+      <span class="lbl">Maišyti</span>
+      <button class="btn" id="bT" aria-label="Taikinys: atidengti pasirinktą langelį"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg><span class="badge" id="cT"></span></button>
+      <span class="lbl">Taikinys</span>
+    </div>
+    <div class="wheelBox" id="wheel"><div class="wheelBg"></div><svg id="lines"></svg></div>
+    <div class="side">
+      <button class="btn" id="bL" aria-label="Lemputė: atidengti vieną raidę"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg><span class="badge" id="cL"></span></button>
+      <span class="lbl">Lemputė</span>
+      <button class="btn" id="bR" aria-label="Raketa: atidengti 4 raides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-3 1-5 3-6l3 3c-1 2-3 3-6 3zM9 12c2-5 6-9 12-9 0 6-4 10-9 12M15 9h.01"/></svg><span class="badge" id="cR"></span></button>
+      <span class="lbl">Raketa</span>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="overlay" id="win"><div class="card">
+  <h2 id="winTitle">Puiku!</h2>
+  <p id="winText"></p>
+  <ul id="winList"></ul>
+  <button class="big" id="next">Kitas lygis</button><br>
+  <button class="link" id="restart">Naujas žaidimas</button>
+</div></div>
+<div class="overlay" id="helpBox"><div class="card">
+  <h2>Meniu</h2><p id="runInfo"></p>
+  <ul>
+    <li><b>Lemputė</b> – atidengia vieną raidę (30 monetų)</li>
+    <li><b>Taikinys</b> – atidengia tavo paliestą langelį (45)</li>
+    <li><b>Raketa</b> – atidengia 4 raides (80)</li>
+    <li><b>3 žodžiai iš eilės</b> be klaidų – nemokama lemputė</li>
+    <li><b>3 papildomi žodžiai</b> – nemokama raketa</li>
+    <li><b>Ilgas žodis</b> (6+ raidžių) – nemokamas taikinys</li>
+    <li><b>Lygis be pagalbų</b> – +1 raketa ir +1 taikinys</li>
+  </ul>
+  <button class="big" id="helpOk">Žaisti</button><br><button class="link" id="newGame">Naujas žaidimas (nauja lygių tvarka)</button>
+</div></div>
+<script>
+{
+const LEVELS=[
+ {l:"DARBAS",w:["DARBAS","DABAR","BADAS","BARAS","ARBA","RASA","DAR"],b:["RAS","BARA","BADA"]},
+ {l:"RATASI",w:["RATAS","RASTI","TRASA","ARTI","RASA","TARA","TAS"],b:["TAI","RAS","IR","ARS"]},
+ {l:"LAIKAS",w:["LAIKAS","AKLAS","SKALA","SALA","AKIS","KALA","KAS"],b:["LAKA","AKLA","KAI"]},
+ {l:"SPALVA",w:["SPALVA","LAPAS","SALA","SAVA","LAVA","PAS"],b:[]},
+ {l:"KALNAS",w:["KALNAS","LANKAS","KLANAS","AKLAS","LANKA","SALA","KAS"],b:["SKALA","KALA","LAKA","AKLA"]},
+ {l:"RYTASI",w:["RYTAS","TYRAS","RASTI","TRYS","ARTI","TYRA","RYTI","TAS"],b:["TAI","IR","RAS"]},
+ {l:"LAIVAS",w:["LAIVAS","LAISVA","VALIA","AVIS","SALA","SAVA","LAVA","VIS"],b:[]},
+ {l:"ŠALTIS",w:["ŠALTIS","ŠILTAS","ŠALIS","ŠITAS","ŠILTA","ŠALTI","ŠIS","TAS"],b:["ŠITA","TILS","IŠ","TAI"]},
+ {l:"KALBAS",w:["KALBA","AKLAS","SKALA","BAKAS","BALA","SALA","KALA","KAS"],b:["LAKA","AKLA"]},
+ {l:"PARKAS",w:["PARKAS","KAPAS","KARAS","KARPA","ARKA","KAS","PAS"],b:["RAS"]},
+ {l:"SAULĖT",w:["SAULĖ","LĖTAS","SALĖ","ALUS","SULA","LĖTA","TAS","TAU","SAU"],b:[]},
+ {l:"KELIAS",w:["KELIAS","SKELIA","SIELA","KELIS","AKIS","LEIS","KAS"],b:["KELIA","KEIS","LIKS","KAI","EIS"]},
+ {l:"SAKYTI",w:["SAKYTI","KASTI","AKYS","AKIS","TIKS","KAS","TIK"],b:["TAS","KAI","TAI"]},
+ {l:"ŠVIESA",w:["ŠVIESA","VIEŠAS","VIEŠA","ŠIE","ŠIS","EIS","VIS"],b:["AŠ","IŠ"]},
+ {l:"BALTASS",w:["BALTAS","STALAS","LABAS","BALTA","SALA","BALA","TAS"],b:[]},
+ {l:"VANDUOS",w:["VANDUO","DUONA","UODAS","SAVO","DUOS","NUO","ODA","SAU"],b:[]},
+ {l:"MAŠINAS",w:["MAŠINA","MAINAS","NAMAS","NAMAI","ŠAMAS","MASA","MAN","ŠIS"],b:["AŠ","IŠ"]},
+ {l:"VAKARAS",w:["VAKARAS","VASARA","VAKAR","KARAS","RASA","SAVA","ARKA","KASA","KAS"],b:["RAS"]},
+ {l:"DRAUGAS",w:["DRAUGAS","GRUDAS","GARDAS","SAUGA","GARAS","RUDAS","DAUG","RASA","AUGA"],b:["GAUS","AUGS","RUDA","RAS","DAR","SAU"]},
+ {l:"MIESTAS",w:["MIESTAS","SAMTIS","SIETAS","METAS","TIESA","MESTI","SEMTI","TEMA","MES","EIS"],b:["TESIA","ATEIS","TIES","TAS","TAI"]},
+ {l:"SNIEGAS",w:["SNIEGAS","SIENAS","SENAS","GENIS","SIENA","SENA","GINA","NEIS","EIS"],b:[]},
+ {l:"KATINAS",w:["KATINAS","NAKTIS","TINKAS","TAKAS","KAINA","TAIKA","ANTIS","TINKA","KASTI","SKANI","AKIS","KAS"],b:["TAS","TAI","KAI"]},
+ {l:"KAMBARYS",w:["KAMBARYS","KARYBA","SKAMBA","KARYS","KARAS","BARAS","BAKAS","MARKA","MASA","ARBA","KAM"],b:["RASA","KASA","KAS","RAS","BARA"]},
+ {l:"PAUKŠTIS",w:["PAUKŠTIS","ŠAUKTI","PIKTAS","SUKTI","KASTI","PIKTA","AKIS","TIKS","KAS","PAS"],b:["TAS"]},
+ {l:"ŽAIDIMAS",w:["ŽAIDIMAS","MAŽAI","MAŽAS","ŽAIDI","DAŽAI","AIDAS","MAŽI","DAMA","MASA","ŽAIS"],b:[]}
+];
+LEVELS.push(
+ {l:"TAŠKAS",w:["TAŠKAS","TAKAS","ŠAKA","KASA","KAS","TAS"],b:["AŠ"]},
+ {l:"DIENAS",w:["DIENA","SIENA","SENA","NEIS","EIS"],b:["DIENAS"]},
+ {l:"ŠAKNIS",w:["ŠAKNIS","SKANI","AKIS","ŠIS","KAS","KAI"],b:["AŠ","IŠ"]},
+ {l:"MOTINA",w:["MOTINA","MANO","NAMO","NOTA","MINA","MAN"],b:["TAI"]},
+ {l:"DANGUS",w:["DANGUS","DAUG","GAUS","SAU"],b:[]},
+ {l:"MARGAS",w:["MARGAS","GARAS","MARGA","RASA","MASA","RAS"],b:[]},
+ {l:"RANKOS",w:["RANKOS","NORS","SAKO","KARO","NOR","KAS"],b:["RAS"]},
+ {l:"VASARIS",w:["VASARIS","SVARAS","VARIS","SAVAS","RASA","SAVA","AVIS","VIS"],b:["SAVI","RAS","IR","ARS"]},
+ {l:"SPORTAS",w:["SPORTAS","PORTAS","STORAS","STORA","SOTAS","PORA","ORAS","PATS","TOS"],b:["TAS","PAS"]},
+ {l:"LAIŠKAS",w:["LAIŠKAS","LAIKAS","ŠALIS","AKLAS","SKALA","ŠAKA","SALA","AKIS","KAS"],b:["KALA","LAKA","AKLA","KAI","AŠ","IŠ"]},
+ {l:"VILKASA",w:["VILKAS","VAIKAS","LAIVAS","LAIKAS","LAISVA","AKLAS","SKALA","VALIA","SALA","AVIS","AKIS","KAS"],b:["SAVA","LAVA","VIS","KAI","KALA","LAKA","AKLA","VILKA"]},
+ {l:"PIRŠTAS",w:["PIRŠTAS","STIPRA","ŠITAS","RASTI","ARTI","PATS","TAS","PAS"],b:["ŠITA","TAI","IR","IŠ","AŠ","RAS"]},
+ {l:"KRAŠTAS",w:["KRAŠTAS","RAŠTAS","TAŠKAS","RATAS","TAKAS","KARAS","TRASA","ŠAKA","RASA","TARA","ARKA","KAS"],b:["KASA","TAS","RAS","AŠ"]},
+ {l:"PAMOKAS",w:["PAMOKA","KAMPAS","PASAKO","KAPAS","MOKA","KOPA","SAKO","MASA","KAM"],b:["KASA","KAS","PAS"]},
+ {l:"ARKLYSA",w:["ARKLYS","KARYS","AKLAS","SKALA","KARAS","ARKA","RASA","SALA","YLA","KAS"],b:["LAKA","KALA","AKLA","RAS"]},
+ {l:"MENASI",w:["MENAS","SIENA","NAMIE","SENA","MINA","NEIS","MES","MAN","EIS"],b:["MENA"]},
+ {l:"LIETUVAS",w:["LIETUVA","LIETUS","VALTIS","VIETA","TAVE","ALUS","SULA","TIES","LEIS","TILS","EIS"],b:["TAS","VIS","TAU","SAU","TAI"]},
+ {l:"PLAUKAIS",w:["PLAUKAI","LAUKAI","KAULAI","LAUKAS","KAULAS","LAPAS","LAPAI","AKLAS","SKALA","AUKA","SALA","KAS"],b:["LAUK","PLAUK","AKLA","KALA","LAKA","KAI","PAS"]},
+ {l:"SVEIKAS",w:["SVEIKAS","SVEIKA","AKIS","AVIS","KEIS","VIS","KAS","EIS"],b:["KAI"]},
+ {l:"STIKLAS",w:["STIKLAS","KASTI","AKIS","TIKS","LIKS","TILS","KAS","TAS"],b:["KAI","TAI","TIK"]},
+ {l:"KARTUSA",w:["KARTUS","KURTAS","RATAS","TAKAS","KARAS","TRASA","RASA","TARA","ARKA","KASA","KUR","KAS"],b:["TAS","RAS","TAU","SAU"]},
+ {l:"KEPTIAS",w:["PIKTAS","KEPTI","KASTI","PIKTA","AKIS","TIKS","KEIS","PATS","TIES","EIS"],b:["TAS","PAS","KAS","KAI","TAI","TIK"]},
+ {l:"LEISTIA",w:["LEISTI","LIESTI","LAISTI","SIELA","TIESA","TESIA","TIES","LEIS","TILS","EIS","TAS"],b:["TAI"]},
+ {l:"NEŠTIAS",w:["ŠIENAS","NEŠTI","ŠITAS","SIENA","TIESA","ANTIS","NEŠA","SENA","NEIS","TIES","ŠIS","EIS"],b:["ŠIE","TAS","TAI","AŠ","IŠ","ŠITA"]},
+ {l:"AUKŠTAS",w:["AUKŠTAS","TAŠKAS","TAKAS","ŠAUKS","ŠAKA","AUKA","KASA","KAS","TAU"],b:["TAS","SAU","AŠ"]}
+);
+LEVELS.push(
+ {l:"NAUJAS",w:["NAUJAS","JAUNAS","NAUJA","JAUNA","SAUJA","JUS","SAU"],b:[]},
+ {l:"PIENAS",w:["PIENAS","SIENA","SENA","PINA","NEIS","EIS","PAS"],b:[]},
+ {l:"VERTASI",w:["VERTAS","VERSTI","VIRSTA","VIETA","VARIS","RASTI","VERTA","TAVE","AVIS","ARTI","TIES","VIS"],b:["VIRTA","VERS","EIS","TAS","TAI","IR","RAS","ARS"]},
+ {l:"KARTOS",w:["KARTOS","STORA","KORTA","SAKO","TOKS","KARO","ORAS","TOS","KAS"],b:["TAS","RAS"]},
+ {l:"DAIKTAS",w:["DAIKTAS","TAKAS","AIDAS","TAIKA","KASTI","KADA","DATA","AKIS","KAS"],b:["TAS","KAI","TAI"]},
+ {l:"PASAULIS",w:["PASAULIS","LAPAS","LAPAI","ALUS","SULA","SALA","PAS","SAU"],b:[]},
+ {l:"ARBATAS",w:["ARBATA","BARAS","BATAS","RATAS","TRASA","ARBA","RASA","TARA","TAS"],b:["BARA","RAS"]},
+ {l:"VAISTAS",w:["VAISTAS","SAVITAS","SAVAS","SAVA","AVIS","TAS","VIS"],b:["TAI"]},
+ {l:"KAŠTONAS",w:["KAŠTONAS","TAŠKAS","NOKSTA","TAKAS","STOKA","ŠAKA","KASA","SAKO","TOKS","KAS"],b:["TAS","AŠ"]},
+ {l:"GARSASU",w:["GARSAS","SARGAS","SAUGA","GARAS","RASA","GAUS","AUGS","SAU"],b:["RAS"]},
+ {l:"LANGAS",w:["LANGAS","GALAS","NAGAS","GANA","SALA","GAL"],b:[]},
+ {l:"GALVAS",w:["GALVA","GALAS","LAVA","SAVA","SALA","VAGA","GAL"],b:[]},
+ {l:"KAMINAS",w:["KAMINAS","MAINAS","NAMAS","KAINA","NAMAI","SKANI","MASA","KASA","MINA","AKIS","KAM","MAN"],b:["KAS","KAI"]},
+ {l:"TAURAS",w:["TAURAS","RATAS","TRASA","RASA","TARA","TAU","SAU","TAS"],b:["RAS"]},
+ {l:"TARPAS",w:["TARPAS","RATAS","TRASA","PATS","RASA","TARA","TAPS","PAS"],b:["TAS","RAS"]},
+ {l:"KELTIAS",w:["KELIAS","KELTAS","SKELIA","KELTI","SIELA","KASTI","TIESA","KELIS","AKIS","LEIS","TIKS","KAS"],b:["KEIS","LIKS","TILS","TESIA","TIES","EIS","TAS","KAI","TAI"]},
+ {l:"VESTIA",w:["VESTI","VIETA","TIESA","TESIA","TAVE","AVIS","TIES","VIS","EIS"],b:[]},
+ {l:"ROMANAS",w:["ROMANAS","NORAS","NAMAS","MANO","NAMO","ORAS","MASA","RASA","NORS","MAN"],b:["NOR"]},
+ {l:"PYRAGAS",w:["PYRAGAS","GARAS","RASA","PAS"],b:["RAS"]}
+);
+function rng(s){return()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff}}
+function tryLayout(words,MW,MH){
+  const g=new Map(),placed=[],K=(r,c)=>r+","+c,get=(r,c)=>g.get(K(r,c));
+  const bb={mr:0,Mr:0,mc:0,Mc:0};
+  const put=(w,r,c,d)=>{for(let i=0;i<w.length;i++){const rr=r+(d?i:0),cc=c+(d?0:i),k=K(rr,cc);const e=g.get(k)||{ch:w[i],d:[]};e.d.push(d);g.set(k,e);bb.mr=Math.min(bb.mr,rr);bb.Mr=Math.max(bb.Mr,rr);bb.mc=Math.min(bb.mc,cc);bb.Mc=Math.max(bb.Mc,cc)}placed.push({w,r,c,d})};
+  const can=(w,r,c,d)=>{const dr=d?1:0,dc=d?0:1;
+    if(get(r-dr,c-dc)||get(r+dr*w.length,c+dc*w.length))return -1;let x=0;
+    for(let i=0;i<w.length;i++){const rr=r+dr*i,cc=c+dc*i,e=get(rr,cc);
+      if(e){if(e.ch!==w[i]||e.d.includes(d))return -1;x++}
+      else if(get(rr+dc,cc+dr)||get(rr-dc,cc-dr))return -1}
+    return x};
+  put(words[0],0,0,0);const extra=[];
+  for(const w of words.slice(1)){let best=null;
+    for(const[k,e]of g){const[r0,c0]=k.split(",").map(Number);
+      for(let i=0;i<w.length;i++){if(w[i]!==e.ch)continue;
+        for(const d of[0,1]){const r=d?r0-i:r0,c=d?c0:c0-i,x=can(w,r,c,d);if(x<1)continue;
+          const H=Math.max(bb.Mr,r+(d?w.length-1:0))-Math.min(bb.mr,r)+1,W=Math.max(bb.Mc,c+(d?0:w.length-1))-Math.min(bb.mc,c)+1;
+          if(W>MW||H>MH)continue;
+          const sc=x*60-W*H+(d?0:3);if(!best||sc>best.sc)best={r,c,d,sc}}}}
+    if(best)put(w,best.r,best.c,best.d);else extra.push(w)}
+  return{placed:placed.map(p=>({...p,r:p.r-bb.mr,c:p.c-bb.mc})),extra,H:bb.Mr-bb.mr+1,W:bb.Mc-bb.mc+1}}
+function layout(words,seed){
+  const base=[...words].sort((a,b)=>b.length-a.length);let best=null;const R=rng(seed+11);
+  for(let t=0;t<250;t++){const ws=t?[base[0],...base.slice(1).sort(()=>R()-.5)]:base;const L=tryLayout(ws,10,8);
+    const sc=-L.extra.length*1000-L.W*L.H-L.H*4;if(!best||sc>best.sc)best={...L,sc}}
+  return best}
+const $=id=>document.getElementById(id);
+const COST={l:30,t:45,r:80},KEY="zodziuRatas4";
+const fresh=()=>({seed:Math.floor(Math.random()*99991),order:null,games:1,lvl:0,coins:60,found:{},hints:{},bonus:{},used:{},ch:{l:2,t:1,r:1},streak:0,bm:0});
+let S=fresh();
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&typeof s.lvl==="number")S=Object.assign(fresh(),s)}catch(e){}
+function makeOrder(seed){const d=i=>LEVELS[i].l.length*10+LEVELS[i].w.length,ids=LEVELS.map((_,i)=>i).sort((a,b)=>d(a)-d(b)),R=rng(seed),out=[];
+  for(let i=0;i<ids.length;i+=10){const c=ids.slice(i,i+10);for(let j=c.length-1;j>0;j--){const k=Math.floor(R()*(j+1));[c[j],c[k]]=[c[k],c[j]]}out.push(...c)}return out}
+if(!S.order||S.order.length!==LEVELS.length){const old=S.order?S.order[S.lvl]:null;S.order=makeOrder(S.seed);S.found={};S.hints={};S.bonus={};S.used={};if(old!=null){const j=S.order.indexOf(old);S.order.splice(j,1);S.order.splice(S.lvl,0,old)}}
+function newGame(){const keep={coins:Math.max(60,S.coins),ch:S.ch,games:(S.games||1)+1};S=Object.assign(fresh(),keep);S.order=makeOrder(S.seed);save();
+  document.querySelectorAll(".overlay").forEach(o=>o.classList.remove("show"));load();toast("Naujas žaidimas – nauja lygių tvarka!")}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let L,lay,cells,letters,order,sel=[],pointer=null,aim=false;
+const F=()=>S.found[S.lvl],Hn=()=>S.hints[S.lvl],Bn=()=>S.bonus[S.lvl];
+const cellsOf=p=>{const a=[];for(let i=0;i<p.w.length;i++)a.push((p.r+(p.d?i:0))+","+(p.c+(p.d?0:i)));return a};
+function known(){const k=new Set(Hn());for(const p of lay.placed)if(F().includes(p.w))cellsOf(p).forEach(c=>k.add(c));return k}
+let tt;function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("show"),2200)}
+function load(){
+  if(S.lvl>=LEVELS.length){showEnd();return}
+  L=LEVELS[S.order[S.lvl]];lay=layout(L.w,S.seed+S.order[S.lvl]*7);
+  const first=!S.hints[S.lvl];
+  for(const o of[S.found,S.hints,S.bonus])o[S.lvl]=o[S.lvl]||[];
+  if(first)reveal();
+  $("lvlN").textContent=(S.lvl+1)+" lygis";
+  letters=[...L.l];order=letters.map((_,i)=>i);aim=false;shuffle();buildGrid();renderGrid();ui();showBonus();save()}
+function reveal(){const h=Hn(),all=[...new Set(lay.placed.flatMap(cellsOf))];
+  const n=Math.max(2,Math.round(all.length*.18));
+  for(let i=all.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[all[i],all[j]]=[all[j],all[i]]}
+  for(const k of all){if(h.length>=n)break;h.push(k);if(lay.placed.some(p=>cellsOf(p).every(c=>h.includes(c))))h.pop()}}
+function buildGrid(){
+  const g=$("grid"),{W,H}=lay,box=document.querySelector(".board");
+  const size=Math.max(18,Math.floor(Math.min((box.clientWidth-(W-1)*3)/W,(box.clientHeight-16-(H-1)*3)/H,54)));
+  g.style.gridTemplateColumns=`repeat(${W},${size}px)`;g.style.gridTemplateRows=`repeat(${H},${size}px)`;
+  cells={};for(const p of lay.placed)cellsOf(p).forEach((k,i)=>cells[k]=p.w[i]);
+  let h="";for(let r=0;r<H;r++)for(let c=0;c<W;c++){const k=r+","+c;h+=`<div class="cell${cells[k]?" on":""}" data-k="${k}" style="font-size:${Math.round(size*.56)}px"></div>`}
+  g.innerHTML=h}
+function renderGrid(anim){
+  const hs=new Set(Hn()),full=new Set();
+  for(const p of lay.placed)if(F().includes(p.w))cellsOf(p).forEach(k=>full.add(k));
+  $("grid").classList.toggle("aim",aim);
+  document.querySelectorAll(".cell.on").forEach(el=>{const k=el.dataset.k,f=full.has(k),hn=!f&&hs.has(k);
+    if(f&&!el.classList.contains("filled")){el.classList.add("filled");el.style.animationDelay=anim&&anim.has(k)?(anim.get(k)*60)+"ms":"0ms"}
+    el.classList.toggle("hint",hn);el.textContent=(f||hn)?cells[k]:""});
+  $("sub").textContent="iš "+LEVELS.length+" · rasta "+F().length+"/"+lay.placed.length}
+function dots(id,n){$(id).innerHTML=[0,1,2].map(i=>`<i class="${i<n?"on":""}"></i>`).join("")}
+function ui(){$("coins").textContent=S.coins;
+  for(const t of["l","t","r"]){const b=$("c"+t.toUpperCase());if(S.ch[t]>0){b.className="badge";b.textContent=S.ch[t]}else{b.className="badge cost";b.textContent=COST[t]}}
+  $("bT").classList.toggle("act",aim);dots("mS",S.streak%3);dots("mB",S.bm%3)}
+function showBonus(){const b=Bn();$("bonus").textContent=b.length?"Papildomi: "+b.join(", "):"Ieškok ir kitų žodžių – už juos +10 monetų"}
+function shuffle(){for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}drawWheel()}
+function pos(i){const n=letters.length,a=-Math.PI/2+i*2*Math.PI/n,r=n>6?.37:.34;return[50+r*100*Math.cos(a),50+r*100*Math.sin(a)]}
+function drawWheel(){const w=$("wheel");w.querySelectorAll(".letter").forEach(e=>e.remove());
+  order.forEach((li,slot)=>{const d=document.createElement("div");d.className="letter";d.dataset.s=slot;d.textContent=letters[li];const[x,y]=pos(slot);d.style.left=x+"%";d.style.top=y+"%";if(letters.length>7)d.style.width="19%";w.appendChild(d)});drawLines()}
+function drawLines(){const svg=$("lines"),w=$("wheel").clientWidth,pts=sel.map(s=>pos(s).map(v=>v*w/100));
+  if(pointer&&pts.length)pts.push(pointer);svg.setAttribute("viewBox",`0 0 ${w} ${w}`);
+  svg.innerHTML=pts.length>1?`<polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="#ff6b4a" stroke-width="${Math.max(8,w*.035)}" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>`:"";
+  document.querySelectorAll(".letter").forEach(e=>e.classList.toggle("sel",sel.includes(+e.dataset.s)));
+  $("preview").innerHTML=sel.length?`<span>${sel.map(s=>letters[order[s]]).join("")}</span>`:""}
+function hit(x,y){const w=$("wheel").clientWidth;for(let s=0;s<letters.length;s++){const[px,py]=pos(s).map(v=>v*w/100);if(Math.hypot(px-x,py-y)<w*.11)return s}return -1}
+const wheel=$("wheel"),local=e=>{const r=wheel.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+wheel.addEventListener("pointerdown",e=>{e.preventDefault();const[x,y]=local(e),s=hit(x,y);if(s<0)return;wheel.setPointerCapture(e.pointerId);sel=[s];pointer=[x,y];drawLines()});
+wheel.addEventListener("pointermove",e=>{if(!sel.length)return;const[x,y]=local(e);pointer=[x,y];const s=hit(x,y);
+  if(s>=0){if(sel.length>1&&sel[sel.length-2]===s)sel.pop();else if(!sel.includes(s))sel.push(s)}drawLines()});
+const end=()=>{if(!sel.length)return;const w=sel.map(s=>letters[order[s]]).join("");pointer=null;check(w)};
+wheel.addEventListener("pointerup",end);wheel.addEventListener("pointercancel",end);
+function flash(cls,word){sel=[];drawLines();if(word.length<2)return;$("preview").innerHTML=`<span class="${cls}">${word}</span>`;setTimeout(()=>{if(!sel.length)$("preview").innerHTML=""},cls==="bad"?500:700)}
+function gain(t,msg){S.ch[t]++;toast(msg)}
+function streakUp(){S.streak++;if(S.streak%3===0)gain("l","3 iš eilės! +1 lemputė")}
+function check(word){
+  if(word.length<2){flash("",word);return}
+  const p=lay.placed.find(p=>p.w===word);
+  if(p){if(F().includes(word)){flash("dup",word);return}
+    F().push(word);S.coins+=5;streakUp();
+    if(word.length>=6)gain("t","Ilgas žodis! +1 taikinys");
+    const anim=new Map();cellsOf(p).forEach((k,i)=>anim.set(k,i));after(anim);flash("ok",word);return}
+  if(lay.extra.includes(word)||L.b.includes(word)){if(Bn().includes(word)){flash("dup",word);return}
+    Bn().push(word);S.coins+=10;S.bm++;streakUp();if(S.bm%3===0)gain("r","3 papildomi žodžiai! +1 raketa");
+    showBonus();ui();save();flash("ok",word);return}
+  S.streak=0;ui();save();flash("bad",word)}
+function sweep(){let ch=true;while(ch){ch=false;const k=known();for(const p of lay.placed)if(!F().includes(p.w)&&cellsOf(p).every(c=>k.has(c))){F().push(p.w);ch=true}}}
+function after(anim){sweep();renderGrid(anim);ui();save();if(lay.placed.every(q=>F().includes(q.w)))setTimeout(win,900)}
+function pay(t){if(S.ch[t]>0){S.ch[t]--;return true}if(S.coins>=COST[t]){S.coins-=COST[t];return true}toast("Trūksta monetų – rask daugiau žodžių");return false}
+function unknown(){const k=known();return Object.keys(cells).filter(c=>!k.has(c))}
+function open(k){Hn().push(k);S.used[S.lvl]=1}
+$("bL").onclick=()=>{const k=known(),p=lay.placed.filter(q=>!F().includes(q.w)).sort((a,b)=>a.w.length-b.w.length).find(q=>cellsOf(q).some(c=>!k.has(c)));
+  if(!p||!pay("l"))return;open(cellsOf(p).find(c=>!k.has(c)));after(new Map())};
+$("bR").onclick=()=>{const u=unknown();if(!u.length||!pay("r"))return;
+  for(let i=u.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[u[i],u[j]]=[u[j],u[i]]}u.slice(0,4).forEach(open);after(new Map())};
+$("bT").onclick=()=>{if(!aim&&!unknown().length)return;aim=!aim;if(aim)toast("Paliesk tuščią langelį");renderGrid();ui()};
+$("grid").addEventListener("click",e=>{if(!aim)return;const el=e.target.closest(".cell.on");if(!el)return;const k=el.dataset.k;
+  if(known().has(k))return;if(!pay("t")){aim=false;renderGrid();ui();return}aim=false;open(k);after(new Map())});
+$("shuffle").onclick=shuffle;
+function win(){const clean=!S.used[S.lvl],list=["+20 monetų už lygį"];S.coins+=20;
+  if(clean){S.ch.r++;S.ch.t++;list.push("Be pagalbų: +1 raketa, +1 taikinys")}
+  if(Bn().length)list.push("Papildomų žodžių: "+Bn().length);
+  $("winTitle").textContent=["Puiku!","Šaunu!","Nuostabu!","Bravo!"][S.lvl%4];
+  $("winText").textContent=(S.lvl+1)+" lygis įveiktas.";$("winList").innerHTML=list.map(t=>`<li>${t}</li>`).join("");
+  $("next").style.display="";S.lvl++;save();ui();$("win").classList.add("show")}
+function showEnd(){$("winTitle").textContent="Visi lygiai įveikti!";$("winText").textContent=`Surinkai ${S.coins} monetų. Pradėk naują žaidimą – lygiai bus kita tvarka ir kitokie kryžiažodžiai.`;$("winList").innerHTML="";$("next").style.display="none";$("restart").textContent="Naujas žaidimas";$("win").classList.add("show")}
+$("next").onclick=()=>{$("win").classList.remove("show");load()};
+$("restart").onclick=newGame;
+$("help").onclick=()=>{$("runInfo").textContent=`Žaidimas nr. ${S.games||1} · ${Math.min(S.lvl+1,LEVELS.length)} lygis iš ${LEVELS.length}`;$("newGame").textContent="Naujas žaidimas (nauja lygių tvarka)";$("helpBox").classList.add("show")};let ng=0;$("newGame").onclick=()=>{if(!ng){ng=1;$("newGame").textContent="Progresas bus prarastas. Spausk dar kartą";setTimeout(()=>ng=0,3000);return}ng=0;newGame()};$("helpOk").onclick=()=>$("helpBox").classList.remove("show");
+let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if(L&&S.lvl<LEVELS.length){buildGrid();renderGrid();drawLines()}},150)});
+load();
+}
+</script>
+</body>
+</html>
